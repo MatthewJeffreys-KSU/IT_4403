@@ -5,6 +5,7 @@ $(document).ready(function(){
     const resultTemplate = '' + 
         '<div class="result-card">' +
             '{{#cover_i}}<img src="https://covers.openlibrary.org/b/id/{{cover_i}}-S.jpg" alt="Cover of {{title}}">{{/cover_i}}' +
+            '{{#cover_id}}<img src="https://covers.openlibrary.org/b/id/{{cover_id}}-S.jpg" alt="Cover of {{title}}">{{/cover_id}}' +
             '<span class="pseudolink" data-bookid="{{key}}">{{title}}</span>' +
         '</div>';
 
@@ -12,11 +13,11 @@ $(document).ready(function(){
         '<div class="details-card">' +
         'Title: {{title}}<br>' +
         'Work ID: {{ID}}<br>' +
-        'Written by: {{#formattedAuthors}}{{formattedAuthors}}{{/formattedAuthors}}{{^formattedAuthors}}Not listed{{/formattedAuthors}}<br>' +
+        'Written by: {{authors}}{{^authors}}Could not find authors{{/authors}}<br>' +
         '{{#cover}}<img src="https://covers.openlibrary.org/b/id/{{cover}}-M.jpg" alt="Cover of {{title}}"><br>{{/cover}}' +
         '{{#description}}Description: {{description}}<br>{{/description}}' +
         '{{^description}}No description available<br>{{/description}}' +
-        'Subjects: {{formattedSubjects}}' +
+        'Subjects: {{subjects}}' +
         '</div>';
 
     $(".page-selection").hide();
@@ -68,12 +69,12 @@ $(document).ready(function(){
             let title = book.title;
             let OLID = book.key.substring(7);
 
-            let names = [];
+            /* let names = [];
             $.each(book.authors, function(index, person){
                 $.getJSON("https://openlibrary.org" + person.author.key + ".json", function(result){
                     names.push(result.name);
                 })
-            })
+            }) */
 
             let cover;
             if("covers" in book){cover = book.covers[0];}
@@ -92,23 +93,21 @@ $(document).ready(function(){
             let data = {
                 "title": title,
                 "ID": OLID,
-                "authors": names,
-                "formattedAuthors": function(){
-                    if(typeof(this.authors) == "object"){
-                        return this.authors.join(", ");
-                    }
-                    else{
-                        return "Error";
-                    };
+                "authors": function(){
+                    let names = [];
+                    $.each(book.authors, function(index, person){
+                        $.getJSON("https://openlibrary.org" + person.author.key + ".json")
+                        .done(function(result){
+                            names.push(result.name);
+                        });
+                    });
+                    console.log(names.join(", "));
+                    return names.join(", ");
                 },
                 "cover": cover,
                 "description": description,
-                "subjects": subjects,
-                "formattedSubjects": function(){
-                    if(typeof(this.subjects) == "string"){
-                        return this.subjects;
-                    }
-                    else if(typeof(this.subjects) == "object"){
+                "subjects": function(){
+                    if(typeof(this.subjects) == "object"){
                         return this.subjects.join(", ");
                     }
                     else{
@@ -129,14 +128,15 @@ $(document).ready(function(){
 
         $.getJSON(request, function(results){
             $.each(results.works, function(index, work){
-                $("<p>").text(work.title).data("bookid", work.key)
+                /* $("<p>").text(work.title).data("bookid", work.key)
                     .attr("class", "pseudolink").appendTo("#search-results");
                 if("cover_id" in work) {
                     $("<img>")
                     .attr({"src": "https://covers.openlibrary.org/b/id/" + work.cover_id + "-S.jpg", "alt": "Cover of " + work.title})
                     .appendTo("#search-results");
                 }
-                $("<hr>").appendTo("#search-results");
+                $("<hr>").appendTo("#search-results"); */
+                $("#search-results").append(Mustache.render(resultTemplate, work));
             });
         })
         .fail(function(jqXHR, textStatus, errorThrown){
